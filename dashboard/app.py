@@ -7,6 +7,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from checkitai.storage.database import connect_database
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = Path("/mnt/data/vk_oc_projet12_checkitai-multimodal-etl")
 DB_PATH = DATA_ROOT / "processed" / "checkitai.db"
@@ -64,7 +66,8 @@ if not DB_PATH.exists():
 @st.cache_data(ttl=60)
 def load_data():
     """Charge les indicateurs depuis la base SQLite."""
-    with sqlite3.connect(DB_PATH) as connection:
+    #with sqlite3.connect(DB_PATH) as connection:
+    with connect_database(DB_PATH, readonly=True) as connection:
         sources = pd.read_sql_query(
             """
             SELECT source_name, COUNT(*) AS total

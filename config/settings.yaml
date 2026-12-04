@@ -21,7 +21,7 @@ extraction:
   max_retries: 3
   user_agent: "CheckItAI-DataPipeline/0.1"
   max_image_size_mb: 10
-  image_download_batch_size: 5
+  image_download_batch_size: 20
   allowed_image_types:
     - image/jpeg
     - image/png

@@ -74,7 +74,7 @@ with DAG(
         python_callable=run_project_module,
         op_kwargs={
             "module": "checkitai.extraction.fakeddit",
-            "extra_args": ["--max-records", "100"],
+            "extra_args": ["--max-records", "100", "--download-images"],
         },
     )
 

@@ -3,7 +3,10 @@
 import argparse
 import json
 import logging
-import sqlite3
+
+#import sqlite3
+from .database import connect_database
+
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -108,7 +111,8 @@ def boolean_value(value: Any) -> int | None:
 
 
 def upsert_record(
-    connection: sqlite3.Connection,
+    #connection: sqlite3.Connection,
+    connection: Any,
     record: dict[str, Any],
     source_key: str,
 ) -> None:
@@ -227,7 +231,8 @@ def run_loader(config: dict[str, Any]) -> dict[str, Any]:
     results: dict[str, int] = {}
     total_records = 0
 
-    connection = sqlite3.connect(database_path)
+    #connection = sqlite3.connect(database_path)
+    connection = connect_database(database_path)
 
     try:
         connection.execute("PRAGMA foreign_keys = ON")
