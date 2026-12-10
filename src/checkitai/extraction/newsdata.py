@@ -12,6 +12,7 @@ from typing import Any
 import requests
 import yaml
 from dotenv import load_dotenv
+from checkitai.extraction.common.image_validator import download_image
 
 API_URL = "https://newsdata.io/api/1/latest"
 
@@ -158,7 +159,21 @@ def generate_report(
         "total_records": len(records),
         "missing_titles": sum(not r["title"] for r in records),
         "missing_article_urls": sum(not r["article_url"] for r in records),
-        "missing_image_urls": sum(not r["image_url"] for r in records),
+        #"missing_image_urls": sum(not r["image_url"] for r in records),
+        #"unlabeled_records": len(records),
+                "missing_image_urls": sum(not r["image_url"] for r in records),
+        "image_downloads_attempted": sum(
+            r.get("image_download_status") in {"success", "failed"}
+            for r in records
+        ),
+        "image_downloads_succeeded": sum(
+            r.get("image_download_status") == "success"
+            for r in records
+        ),
+        "image_downloads_failed": sum(
+            r.get("image_download_status") == "failed"
+            for r in records
+        ),
         "unlabeled_records": len(records),
     }
 
@@ -207,10 +222,61 @@ def main() -> None:
         max_retries=config["extraction"].get("max_retries", 3),
     )
 
+#    records = [
+#        normalize_article(article)
+#        for article in articles[:max_records]
+#    ]
+
+    
     records = [
         normalize_article(article)
         for article in articles[:max_records]
     ]
+
+    images_directory = (
+        Path(config["paths"]["images"]) / "newsdata"
+    )
+    image_limit = config["extraction"].get(
+        "image_download_batch_size", 5
+    )
+    image_downloads_attempted = 0
+    image_downloads_succeeded = 0
+    image_downloads_failed = 0
+
+    for record in records:
+        if not record.get("image_url"):
+            record["image_download_status"] = "missing_url"
+            continue
+
+        if image_downloads_attempted >= image_limit:
+            record["image_download_status"] = (
+                "not_attempted_limit_reached"
+            )
+            continue
+
+        result = download_image(
+            url=record["image_url"],
+            output_dir=images_directory,
+            publication_id=record["publication_id"],
+            config=config["extraction"],
+        )
+
+        image_downloads_attempted += 1
+        record.update({
+            "image_valid": result["image_valid"],
+            "image_path": result["image_path"],
+            "image_content_type": result["image_content_type"],
+            "image_size_bytes": result["image_size_bytes"],
+            "image_download_status": result["download_status"],
+            "image_download_error": result["download_error"],
+            "image_download_attempts": result["download_attempts"],
+        })
+
+        if result["image_valid"]:
+            image_downloads_succeeded += 1
+        else:
+            image_downloads_failed += 1
+
 
     data_root = Path(config["paths"]["data_root"])
     output_file = data_root / "interim/newsdata/newsdata_publications.jsonl"
